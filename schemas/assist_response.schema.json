@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AssistResponse",
+  "type": "object",
+  "required": [
+    "status",
+    "answer",
+    "sources"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "needs_clarification"
+      ],
+      "description": "ok: a supported answer. needs_clarification: the device/manual is unclear or evidence is insufficient."
+    },
+    "answer": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Plain-language guidance: causes, remedy, next steps and relevant safety warnings. Cite sources as [1], [2], etc. For needs_clarification, explain what is missing and what the user should provide."
+    },
+    "sources": {
+      "type": "array",
+      "description": "Evidence from the selected manual, in citation order: sources[0] is [1]. For ok, include at least one source. Use [] when no relevant evidence is available. Never invent citations.",
+      "items": {
+        "type": "object",
+        "required": [
+          "manual_id",
+          "page",
+          "section",
+          "excerpt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "manual_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identifier from GET /api/v1/manuals."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "PDF page number, starting at 1 (not the printed page label)."
+          },
+          "section": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Section heading or code from the manual."
+          },
+          "excerpt": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Relevant text from the cited page."
+          }
+        }
+      }
+    }
+  }
+}

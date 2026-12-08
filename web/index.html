@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline Multi-Device Repair Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css?v=3" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1>Multi-Device Repair Assistant</h1>
+      <span class="subtitle">100% Offline Multimodal Pipeline · Showcase Challenge 1</span>
+    </div>
+    <div class="topbar-right">
+      <div id="health-pill" class="pill pill-muted">Checking local models…</div>
+      <div id="corpus-pill" class="pill pill-muted">Loading corpus…</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="grid-main">
+      <!-- LEFT: Input Panel -->
+      <div class="card input-card">
+        <div class="card-header">
+          <h2>1. Photo &amp; Short Inquiry</h2>
+          <span class="badge-contract">POST /api/v1/assist</span>
+        </div>
+
+        <form id="assist-form">
+          <div id="dropzone" class="dropzone" tabindex="0">
+            <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+            <div id="dropzone-placeholder" class="dropzone-placeholder">
+              <div class="drop-icon">📷</div>
+              <p><strong>Drop a device photo here</strong> or click to browse</p>
+              <span class="hint">JPEG, PNG, or WebP · Click, drop, or paste (⌘V) · Processed 100% locally</span>
+            </div>
+            <img id="photo-preview" class="photo-preview hidden" alt="Selected device photo" />
+          </div>
+
+          <div class="field">
+            <label for="inquiry-input">Short Inquiry <span class="hint">(keep brief so VLM identifies device &amp; issue)</span></label>
+            <textarea
+              id="inquiry-input"
+              rows="3"
+              placeholder='e.g. "This keeps scraping the bottom of the bowl. How do I adjust it?"'
+              required
+            ></textarea>
+          </div>
+
+          <details class="advanced-options">
+            <summary>Pipeline Options (sent via debug headers — keeps JSON contract strict)</summary>
+            <div class="options-grid">
+              <label class="toggle">
+                <input type="checkbox" id="opt-agentic" checked />
+                <span>Agentic Evidence Check &amp; Query Refinement</span>
+              </label>
+              <label class="toggle">
+                <input type="checkbox" id="opt-think-vlm" />
+                <span>Thinking: VLM</span>
+              </label>
+              <label class="toggle">
+                <input type="checkbox" id="opt-think-agent" />
+                <span>Thinking: Agent</span>
+              </label>
+              <label class="toggle">
+                <input type="checkbox" id="opt-think-llm" />
+                <span>Thinking: LLM</span>
+              </label>
+              <label class="select-field">
+                <span>Max Image Dim:</span>
+                <select id="opt-max-dim">
+                  <option value="512">512 px (faster)</option>
+                  <option value="768">768 px (balanced)</option>
+                  <option value="1024" selected>1024 px (higher detail)</option>
+                </select>
+              </label>
+            </div>
+          </details>
+
+          <div class="form-actions">
+            <button id="submit-btn" type="submit" class="btn-primary">Analyze &amp; Get Repair Guidance</button>
+            <button id="clear-btn" type="button" class="btn-secondary">Clear</button>
+          </div>
+        </form>
+
+        <div class="manuals-box">
+          <h3>Indexed Manuals (<span id="manual-count">0</span>)</h3>
+          <div id="manuals-list" class="manuals-list"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Grounded Output Panel -->
+      <div class="card output-card">
+        <div class="card-header">
+          <h2>2. Grounded Repair Guidance</h2>
+          <span id="status-badge" class="status-badge hidden"></span>
+        </div>
+
+        <div id="empty-state" class="empty-state">
+          Upload a photo and short inquiry to run the offline VLM → Router → Scoped Retrieval → Agentic Check → LLM pipeline.
+        </div>
+
+        <div id="loading-state" class="loading-state hidden">
+          <div class="spinner"></div>
+          <div>
+            <strong>Running offline pipeline on local Ollama…</strong>
+            <span id="loading-elapsed" class="hint mono" style="margin-left: 8px;"></span>
+            <p class="hint">Stage 1: VLM inspection → Stage 2: Manual routing → Stage 3–4: Scoped retrieval &amp; agentic check → Stage 5: Grounded LLM</p>
+          </div>
+        </div>
+
+        <div id="error-state" class="error-box hidden"></div>
+
+        <div id="result-panel" class="hidden">
+          <div id="answer-box" class="answer-box"></div>
+
+          <div class="sources-section">
+            <h3>Cited Sources (<span id="source-count">0</span>)</h3>
+            <div id="sources-list" class="sources-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOTTOM: Pipeline Diagnostics & Trace -->
+    <section id="diagnostics-card" class="card diagnostics-card hidden">
+      <div class="card-header">
+        <h2>3. Pipeline Diagnostics &amp; Trace</h2>
+        <span id="trace-id-label" class="mono hint"></span>
+      </div>
+
+      <div id="timings-bar" class="timings-grid"></div>
+
+      <div class="diag-tabs">
+        <button class="tab-btn active" data-tab="tab-vlm">Stage 1: VLM JSON</button>
+        <button class="tab-btn" data-tab="tab-routing">Stage 2: Manual Routing</button>
+        <button class="tab-btn" data-tab="tab-agentic">Stage 3–4: Retrieval &amp; Agentic Loop</button>
+        <button class="tab-btn" data-tab="tab-contract">Raw Contract JSON</button>
+      </div>
+
+      <div id="tab-vlm" class="tab-panel active"></div>
+      <div id="tab-routing" class="tab-panel"></div>
+      <div id="tab-agentic" class="tab-panel"></div>
+      <div id="tab-contract" class="tab-panel"></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js?v=3"></script>
+</body>
+</html>
