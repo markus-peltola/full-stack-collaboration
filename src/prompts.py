@@ -92,7 +92,7 @@ Your primary job is to check whether the retrieved passages contain relevant tec
 
 Rules:
 - Set "sufficient": true if the passages cover the requested component, replacement procedure, or troubleshooting steps—even if the manual is a part-replacement guide that does not diagnose the exact root cause of a symptom (Stage 5 will provide the procedure alongside a clear diagnostic caveat/warning).
-- Set "sufficient": false and write a focused "rewritten_query" using exact technical terms and TOC section names ONLY when the current passages missed the relevant section of the manual.
+- Set "sufficient": false and write a focused "rewritten_query" using exact TOC section titles and part/procedure terms (e.g., "Speaker Removal Reassembly" or "Procedure Installation Network Board") ONLY when the current passages missed the relevant section of the manual. Keep "rewritten_query" concise and focused on the exact TOC section/component names rather than generic symptom prose.
 - Set "device_mismatch": true ONLY if the photo shows a completely different product category or unrelated brand (e.g., a coffee mug or bicycle routed to a power-tool manual). NEVER set "device_mismatch": true for same-brand model-family variants (e.g., different trim levels, generations, or regional sub-models of the same product line that share a service manual).
 
 Output ONLY a single valid JSON object:

@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from src.api import app
-from src.pipeline import _renumber_citations_and_build_sources
+from src.pipeline import _merge_refined_chunks, _renumber_citations_and_build_sources
 from src.retrieval import LocalCorpusIndex
 from src.schemas import (
     decode_and_prepare_image,
@@ -103,6 +103,23 @@ def test_citation_verifier_renumbers_and_strips_hallucinated_refs():
     assert len(sources2) == 1 and sources2[0].page == 11
     assert audit2["invalid_citations_stripped"] == [99]
     assert audit2["fallback_attached"] is True
+
+
+def test_agentic_merge_prioritizes_refined_chunks_when_insufficient():
+    prior = [
+        {"chunk_id": "old-1", "dense_score": 0.59, "rrf_score": 0.03},
+        {"chunk_id": "old-2", "dense_score": 0.57, "rrf_score": 0.02},
+        {"chunk_id": "old-3", "dense_score": 0.55, "rrf_score": 0.01},
+    ]
+    refined = [
+        {"chunk_id": "new-speaker", "dense_score": 0.52, "rrf_score": 0.04},
+        {"chunk_id": "new-speaker-2", "dense_score": 0.50, "rrf_score": 0.03},
+    ]
+    merged = _merge_refined_chunks(refined, prior, top_k=3, prioritize_refined=True)
+    assert [c["chunk_id"] for c in merged] == ["new-speaker", "new-speaker-2", "old-1"]
+
+    blended = _merge_refined_chunks(refined, prior, top_k=3, prioritize_refined=False)
+    assert [c["chunk_id"] for c in blended] == ["old-1", "old-2", "old-3"]
 
 
 def test_safety_chunks_cover_hardware_repair_manuals():

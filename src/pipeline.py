@@ -165,6 +165,46 @@ def _renumber_citations_and_build_sources(
     return cleaned_answer, sources, audit
 
 
+def _merge_refined_chunks(
+    refined: List[Dict[str, Any]],
+    prior: List[Dict[str, Any]],
+    top_k: int,
+    prioritize_refined: bool,
+) -> List[Dict[str, Any]]:
+    """Merge Stage 4 re-retrieved chunks with prior chunks without letting stale chunks evict rescued passages."""
+    if prioritize_refined:
+        merged: List[Dict[str, Any]] = []
+        seen: set[str] = set()
+        for c in refined:
+            cid = c["chunk_id"]
+            if cid not in seen:
+                seen.add(cid)
+                merged.append(c)
+        # Keep up to top_k - 1 rescued chunks if prior has a distinct contextual chunk,
+        # otherwise fill remaining slots from prior in score order.
+        if len(merged) >= top_k:
+            return merged[:top_k]
+        for c in prior:
+            cid = c["chunk_id"]
+            if cid not in seen:
+                seen.add(cid)
+                merged.append(c)
+                if len(merged) >= top_k:
+                    break
+        return merged[:top_k]
+
+    merged_map: Dict[str, Dict[str, Any]] = {}
+    for c in refined + prior:
+        cid = c["chunk_id"]
+        if cid not in merged_map or c["dense_score"] > merged_map[cid]["dense_score"]:
+            merged_map[cid] = c
+    return sorted(
+        merged_map.values(),
+        key=lambda c: (c["dense_score"], c["rrf_score"]),
+        reverse=True,
+    )[:top_k]
+
+
 class RepairAssistantPipeline:
     def __init__(
         self,
@@ -520,26 +560,29 @@ class RepairAssistantPipeline:
 
                 if need_rewrite and rewritten_query:
                     agentic_log["triggered_rewrite"] = True
+                    device_name = self.index.manuals[selected_manual_id]["device_name"]
+                    # Anchor rewritten technical terms with the routed device name so embeddings
+                    # stay on the same cosine scale as manual chunks (which carry device headers).
+                    if device_name.lower() not in rewritten_query.lower():
+                        effective_rewrite_query = f"{device_name} | {rewritten_query}"
+                    else:
+                        effective_rewrite_query = rewritten_query
+
                     refined = self.index.retrieve_scoped(
-                        selected_manual_id, rewritten_query, top_k=opts.top_k
+                        selected_manual_id, effective_rewrite_query, top_k=opts.top_k
                     )
                     top_after = max((c["dense_score"] for c in refined), default=0.0)
                     iter_rec["rewritten_query"] = rewritten_query
+                    iter_rec["effective_rewrite_query"] = effective_rewrite_query
                     iter_rec["top_dense_sim_after"] = top_after
                     iter_rec["improved"] = top_after > iter_rec["top_dense_sim_before"]
 
-                    # Merge unique chunks keeping highest dense/RRF candidates up to top_k
-                    merged_map: Dict[str, Dict[str, Any]] = {}
-                    for c in refined + final_chunks:
-                        cid = c["chunk_id"]
-                        if cid not in merged_map or c["dense_score"] > merged_map[cid]["dense_score"]:
-                            merged_map[cid] = c
-                    merged_list = sorted(
-                        merged_map.values(),
-                        key=lambda c: (c["dense_score"], c["rrf_score"]),
-                        reverse=True,
-                    )[: opts.top_k]
-                    final_chunks = merged_list
+                    final_chunks = _merge_refined_chunks(
+                        refined=refined,
+                        prior=final_chunks,
+                        top_k=opts.top_k,
+                        prioritize_refined=not is_sufficient,
+                    )
                     merged_max_sim = max((c["dense_score"] for c in final_chunks), default=0.0)
                     agentic_log["final_sufficient"] = merged_max_sim >= RETRIEVAL_MIN_DENSE_SIM
                     agentic_log["iterations"].append(iter_rec)
