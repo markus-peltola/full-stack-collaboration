@@ -14,7 +14,6 @@ DATA_DIR = BASE_DIR / "data"
 EXTRACTED_DIR = DATA_DIR / "extracted"
 INDEX_DIR = DATA_DIR / "index"
 BIN_DIR = DATA_DIR / "bin"
-EVAL_DIR = DATA_DIR / "eval_cases"
 WEB_DIR = BASE_DIR / "web"
 
 # Server / LAN configuration

@@ -41,21 +41,3 @@ Open **http://127.0.0.1:8000/** in your browser.
 ```bash
 .venv/bin/pytest -v
 ```
-
-### 6. Run Offline Batch Evaluation & Essay Ablations
-1. Put your real device photos into `data/eval_cases/photos/`.
-2. Copy `data/eval_cases/cases.example.json` to `data/eval_cases/cases.json` and adjust filenames/inquiries.
-3. Run evaluations (outputs JSON + Markdown tables into `data/eval_cases/reports/`):
-```bash
-# Baseline (think=false everywhere, 1024px default, agentic ON):
-.venv/bin/python eval.py --cases data/eval_cases/cases.json --tag baseline_think_off_1024
-
-# Ablation: thinking enabled on LLM synthesis:
-.venv/bin/python eval.py --cases data/eval_cases/cases.json --think-llm --tag think_llm_on
-
-# Ablation: lower image resolution (512px):
-.venv/bin/python eval.py --cases data/eval_cases/cases.json --max-dim 512 --tag dim_512
-
-# Ablation: without agentic query refinement:
-.venv/bin/python eval.py --cases data/eval_cases/cases.json --no-agentic --tag no_agentic
-```
